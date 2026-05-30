@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Classification Metrics Archive</title>
+    
+    <!-- Google Fonts: Cormorant Garamond (Serif), Plus Jakarta Sans (Sans), Fira Code (Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS with custom theme configurations -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"Fira Code"', 'monospace'],
+                    },
+                    colors: {
+                        parchment: {
+                            50: '#fdfcf7',
+                            100: '#fbf9f0',
+                            200: '#f5f0db',
+                            300: '#ebe0c2',
+                        },
+                        ink: {
+                            800: '#2c2a29',
+                            900: '#1c1b1a',
+                        },
+                        sage: {
+                            100: '#f1f4f1',
+                            200: '#e1e8e2',
+                            600: '#4a6b51',
+                            800: '#2d4232',
+                        },
+                        terracotta: {
+                            100: '#f7f2f1',
+                            200: '#eddcd9',
+                            600: '#a35c4c',
+                            800: '#69382e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* Custom styled minimalist slider matching the warm aesthetic */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #1c1b1a;
+            border: 2px solid #f5f0db;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body class="bg-parchment-100 text-ink-900 min-h-screen selection:bg-parchment-300">
+
+    <!-- Header Frame -->
+    <header class="border-b border-stone-300 py-12 bg-parchment-50">
+        <div class="max-w-7xl mx-auto px-6 text-center space-y-3">
+            <span class="font-serif italic text-lg text-stone-500 tracking-wide">Inquisition of Predictive Modeling</span>
+            <h1 class="font-serif text-5xl md:text-6xl font-medium tracking-tight text-ink-900">
+                The Classification Metrics Archive
+            </h1>
+            <div class="w-24 h-[1px] bg-stone-400 mx-auto my-4"></div>
+            <p class="max-w-2xl mx-auto font-sans text-xs uppercase tracking-widest text-stone-500 leading-relaxed">
+                An Interactive Exposition of Performance Thresholds & Visualized Class Boundaries
+            </p>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-12 space-y-12">
+        
+        <!-- Controls Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Scenario Preset Selector -->
+            <div class="lg:col-span-4 bg-parchment-50 p-8 rounded-lg border border-stone-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h2 class="font-serif text-2xl font-semibold mb-1">Select Study Scenario</h2>
+                    <p class="text-xs font-sans text-stone-500 italic mb-6">Initialize the dashboard with structured real-world simulated distributions.</p>
+                </div>
+                <div class="space-y-4">
+                    <select id="scenarioPreset" class="w-full p-3 bg-parchment-100 border border-stone-300 rounded font-serif text-lg focus:outline-none focus:ring-1 focus:ring-ink-900">
+                        <option value="medical">Diagnostic Assays (High Separability)</option>
+                        <option value="fraud">Anomaly / Fraud Detection (Highly Imbalanced)</option>
+                        <option value="marketing">Consumer Campaign Spam (Moderate Overlap)</option>
+                    </select>
+                    <button onclick="loadPreset()" class="w-full py-2.5 bg-ink-900 hover:bg-stone-800 text-parchment-100 text-xs font-sans font-semibold tracking-widest uppercase rounded shadow transition-all duration-200">
+                        Generate & Instill Data
+                    </button>
+                </div>
+            </div>
+
+            <!-- Custom Comma Fields -->
+            <div class="lg:col-span-8 bg-parchment-50 p-8 rounded-lg border border-stone-200 shadow-sm">
+                <h2 class="font-serif text-2xl font-semibold mb-1">Raw Observation Archives</h2>
+                <p class="text-xs font-sans text-stone-500 italic mb-6">Input custom arrays below or edit generated predictions directly.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-xs uppercase tracking-widest text-stone-500 font-sans font-semibold mb-2">Ground Truth labels (0, 1)</label>
+                        <textarea id="actualsInput" rows="3" class="w-full p-3 bg-parchment-100 border border-stone-300 rounded focus:outline-none focus:ring-1 focus:ring-ink-900 font-mono text-xs leading-relaxed"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase tracking-widest text-stone-500 font-sans font-semibold mb-2">Predicted Probabilities (0.0 to 1.0)</label>
+                        <textarea id="probsInput" rows="3" class="w-full p-3 bg-parchment-100 border border-stone-300 rounded focus:outline-none focus:ring-1 focus:ring-ink-900 font-mono text-xs leading-relaxed"></textarea>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center justify-between">
+                    <span id="validationError" class="text-xs text-terracotta-600 italic font-serif"></span>
+                    <button onclick="applyManualData()" class="px-4 py-2 border border-ink-900 hover:bg-ink-900 hover:text-parchment-50 text-ink-900 text-xs font-sans font-semibold uppercase tracking-wider rounded transition-all duration-200">
+                        Apply Changes
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Elegant Threshold Slider Box -->
+        <section class="bg-parchment-50 p-8 rounded-lg border border-stone-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+            <div class="md:col-span-1">
+                <span class="font-serif italic text-sm text-stone-500">Decision Parameter</span>
+                <h2 class="font-serif text-2xl font-semibold mt-1">Classification Cutoff</h2>
+                <p class="text-xs font-sans text-stone-500 mt-1">Shifting this line changes predictions on all boundaries.</p>
+            </div>
+            <div class="md:col-span-2 space-y-3">
+                <div class="flex justify-between items-baseline">
+                    <span class="text-xs font-sans font-semibold uppercase tracking-wider text-stone-400">Probability Threshold</span>
+                    <span id="thresholdVal" class="font-serif text-4xl font-bold text-ink-900">0.50</span>
+                </div>
+                <input type="range" id="thresholdSlider" min="0" max="1" step="0.01" value="0.50" 
+                       class="w-full h-1 bg-stone-300 rounded-lg appearance-none cursor-pointer accent-ink-900"
+                       oninput="onThresholdChange(this.value)">
+            </div>
+        </section>
+
+        <!-- Metric Display Grid -->
+        <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <!-- F1 -->
+            <div class="bg-parchment-50 p-6 rounded-lg border border-stone-200 text-center space-y-1 shadow-sm">
+                <span class="block text-xs font-sans font-semibold uppercase tracking-widest text-stone-400">F1 Score</span>
+                <span id="metricF1" class="block font-serif text-4xl font-bold text-ink-900">0.000</span>
+                <span class="block text-[10px] font-serif italic text-stone-500">harmonic balance</span>
+            </div>
+            <!-- AUROC -->
+            <div class="bg-parchment-50 p-6 rounded-lg border border-stone-200 text-center space-y-1 shadow-sm">
+                <span class="block text-xs font-sans font-semibold uppercase tracking-widest text-stone-400">AUROC</span>
+                <span id="metricAUROC" class="block font-serif text-4xl font-bold text-ink-900">0.000</span>
+                <span class="block text-[10px] font-serif italic text-stone-500">discriminative area</span>
+            </div>
+            <!-- TPR -->
+            <div class="bg-parchment-50 p-6 rounded-lg border border-stone-200 text-center space-y-1 shadow-sm">
+                <span class="block text-xs font-sans font-semibold uppercase tracking-widest text-stone-400">TPR (Sensitivity)</span>
+                <span id="metricTPR" class="block font-serif text-4xl font-bold text-ink-900">0.000</span>
+                <span class="block text-[10px] font-serif italic text-stone-500">true positive rate</span>
+            </div>
+            <!-- TNR -->
+            <div class="bg-parchment-50 p-6 rounded-lg border border-stone-200 text-center space-y-1 shadow-sm">
+                <span class="block text-xs font-sans font-semibold uppercase tracking-widest text-stone-400">TNR (Specificity)</span>
+                <span id="metricTNR" class="block font-serif text-4xl font-bold text-ink-900">0.000</span>
+                <span class="block text-[10px] font-serif italic text-stone-500">true negative rate</span>
+            </div>
+            <!-- Precision -->
+            <div class="bg-parchment-50 p-6 rounded-lg border border-stone-200 text-center space-y-1 shadow-sm">
+                <span class="block text-xs font-sans font-semibold uppercase tracking-widest text-stone-400">Precision</span>
+                <span id="metricPrecision" class="block font-serif text-4xl font-bold text-ink-900">0.000</span>
+                <span class="block text-[10px] font-serif italic text-stone-500">positive predictive value</span>
+            </div>
+            <!-- NPV -->
+            <div class="bg-parchment-50 p-6 rounded-lg border border-stone-200 text-center space-y-1 shadow-sm">
+                <span class="block text-xs font-sans font-semibold uppercase tracking-widest text-stone-400">NPV / NPR</span>
+                <span id="metricNPV" class="block font-serif text-4xl font-bold text-ink-900">0.000</span>
+                <span class="block text-[10px] font-serif italic text-stone-500">negative predictive value</span>
+            </div>
+        </section>
+
+        <!-- Visual Analytics Row -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Calligraphic Confusion Matrix -->
+            <div class="bg-parchment-50 p-8 rounded-lg border border-stone-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h2 class="font-serif text-3xl font-semibold text-ink-900">The Matrix of Confusion</h2>
+                    <p class="text-xs font-sans text-stone-500 italic mb-8">Classification metrics derived from crossing target identities and decision output paths.</p>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-3 text-center max-w-sm mx-auto w-full font-serif text-sm">
+                    <div></div>
+                    <div class="font-sans font-semibold text-stone-400 text-[10px] tracking-wider uppercase py-1">Predicted Negative</div>
+                    <div class="font-sans font-semibold text-stone-400 text-[10px] tracking-wider uppercase py-1">Predicted Positive</div>
+
+                    <div class="flex items-center justify-end pr-3 font-sans font-semibold text-stone-400 text-[10px] tracking-wider uppercase text-right">Actual Neg</div>
+                    
+                    <!-- TN -->
+                    <div id="boxTN" class="p-6 rounded border border-stone-200 transition-all duration-200 flex flex-col justify-center bg-parchment-100">
+                        <span class="text-[10px] font-sans font-semibold tracking-widest text-stone-400">TN</span>
+                        <span id="valTN" class="text-3xl font-medium mt-1">0</span>
+                    </div>
+                    <!-- FP -->
+                    <div id="boxFP" class="p-6 rounded border border-stone-200 transition-all duration-200 flex flex-col justify-center bg-parchment-100">
+                        <span class="text-[10px] font-sans font-semibold tracking-widest text-stone-400">FP</span>
+                        <span id="valFP" class="text-3xl font-medium mt-1">0</span>
+                    </div>
+
+                    <div class="flex items-center justify-end pr-3 font-sans font-semibold text-stone-400 text-[10px] tracking-wider uppercase text-right">Actual Pos</div>
+                    
+                    <!-- FN -->
+                    <div id="boxFN" class="p-6 rounded border border-stone-200 transition-all duration-200 flex flex-col justify-center bg-parchment-100">
+                        <span class="text-[10px] font-sans font-semibold tracking-widest text-stone-400">FN</span>
+                        <span id="valFN" class="text-3xl font-medium mt-1">0</span>
+                    </div>
+                    <!-- TP -->
+                    <div id="boxTP" class="p-6 rounded border border-stone-200 transition-all duration-200 flex flex-col justify-center bg-parchment-100">
+                        <span class="text-[10px] font-sans font-semibold tracking-widest text-stone-400">TP</span>
+                        <span id="valTP" class="text-3xl font-medium mt-1">0</span>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-4 border-t border-stone-200 flex justify-between text-xs text-stone-500 font-serif italic">
+                    <span>Precision = TP / (TP + FP)</span>
+                    <span>Recall = TP / (TP + FN)</span>
+                </div>
+            </div>
+
+            <!-- Calligraphic ROC Plot -->
+            <div class="bg-parchment-50 p-8 rounded-lg border border-stone-200 shadow-sm">
+                <h2 class="font-serif text-3xl font-semibold text-ink-900">ROC Curve Coordinate</h2>
+                <p class="text-xs font-sans text-stone-500 italic mb-6">Trace the sensitivity profiles across dynamic probabilistic cutoffs.</p>
+                <div class="relative w-full aspect-square max-h-[350px] mx-auto">
+                    <canvas id="rocChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Instance Evaluation Table -->
+        <section class="bg-parchment-50 rounded-lg border border-stone-200 shadow-sm overflow-hidden">
+            <div class="px-8 py-6 border-b border-stone-200 flex flex-wrap items-center justify-between gap-4 bg-parchment-50">
+                <div>
+                    <h2 class="font-serif text-3xl font-semibold text-ink-900">Instance Classification Catalog</h2>
+                    <p class="text-xs font-sans text-stone-500 italic mt-1">Individual test results evaluated against the decision criteria.</p>
+                </div>
+                <div class="text-xs font-sans uppercase tracking-widest text-stone-400">
+                    <span id="tableCount" class="font-bold text-ink-900 text-sm">0</span> Records Listed
+                </div>
+            </div>
+            <div class="overflow-y-auto max-h-96">
+                <table class="min-w-full divide-y divide-stone-200 text-left text-sm font-sans">
+                    <thead class="bg-parchment-200 text-[10px] uppercase text-stone-500 tracking-widest sticky top-0 bg-opacity-95 backdrop-blur z-10">
+                        <tr>
+                            <th class="px-8 py-4">Index</th>
+                            <th class="px-8 py-4">Target (Actual)</th>
+                            <th class="px-8 py-4 text-center">Prediction Probability</th>
+                            <th class="px-8 py-4">Decision Output (&ge; <span class="currentThresholdLabel">0.50</span>)</th>
+                            <th class="px-8 py-4">Classification State</th>
+                        </tr>
+                    </thead>
+                    <tbody id="instancesTableBody" class="bg-parchment-50 divide-y divide-stone-200 text-stone-700 font-serif text-base">
+                        <!-- Dynamic generated rows -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-ink-900 text-stone-400 py-12 text-center text-xs border-t border-stone-800">
+        <div class="max-w-7xl mx-auto px-6 space-y-2">
+            <p class="font-serif italic text-sm text-stone-300">The Classification Metrics Archive</p>
+            <p class="font-sans uppercase tracking-widest text-[10px] text-stone-500">Mathematical Visualizations compiled for Educational Diagnostics.</p>
+        </div>
+    </footer>
+
+    <script>
+        // App states
+        let actuals = [];
+        let probabilities = [];
+        let currentThreshold = 0.50;
+        let rocCurveData = [];
+        let aurocVal = 0.0;
+        let chartInstance = null;
+
+        // Generate synthetic examples
+        function generateSyntheticData(type) {
+            let acts = [];
+            let probs = [];
+            const n = 50; 
+
+            if (type === 'medical') {
+                for (let i = 0; i < n; i++) {
+                    const act = Math.random() > 0.4 ? 1 : 0;
+                    acts.push(act);
+                    if (act === 1) {
+                        probs.push(parseFloat((0.6 + Math.random() * 0.38).toFixed(2)));
+                    } else {
+                        probs.push(parseFloat((0.02 + Math.random() * 0.35).toFixed(2)));
+                    }
+                }
+            } else if (type === 'fraud') {
+                const fraudIndices = [3, 11, 25, 34, 46];
+                for (let i = 0; i < n; i++) {
+                    if (fraudIndices.includes(i)) {
+                        acts.push(1);
+                        probs.push(parseFloat((0.45 + Math.random() * 0.5).toFixed(2)));
+                    } else {
+                        acts.push(0);
+                        probs.push(parseFloat((Math.random() * 0.12).toFixed(2)));
+                    }
+                }
+            } else {
+                for (let i = 0; i < n; i++) {
+                    const act = Math.random() > 0.5 ? 1 : 0;
+                    acts.push(act);
+                    if (act === 1) {
+                        probs.push(parseFloat((0.25 + Math.random() * 0.7).toFixed(2)));
+                    } else {
+                        probs.push(parseFloat((0.05 + Math.random() * 0.65).toFixed(2)));
+                    }
+                }
+            }
+            return { acts, probs };
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPreset();
+        });
+
+        function loadPreset() {
+            const selected = document.getElementById('scenarioPreset').value;
+            const data = generateSyntheticData(selected);
+            
+            document.getElementById('actualsInput').value = data.acts.join(', ');
+            document.getElementById('probsInput').value = data.probs.join(', ');
+            
+            applyManualData();
+        }
+
+        function parseInput(val) {
+            return val.split(',')
+                .map(item => item.trim())
+                .filter(item => item !== '')
+                .map(Number);
+        }
+
+        function validateInputs(acts, probs) {
+            if (acts.length !== probs.length) {
+                return `Length mismatch error.`;
+            }
+            if (acts.some(isNaN) || probs.some(isNaN)) {
+                return "The inputs contain invalid non-numeric elements.";
+            }
+            if (acts.some(x => x !== 0 && x !== 1)) {
+                return "Labels must be restricted to binary 0 or 1 integers.";
+            }
+            if (probs.some(x => x < 0 || x > 1)) {
+                return "Probabilities must be numerical boundaries between 0.0 and 1.0.";
+            }
+            return "";
+        }
+
+        function applyManualData() {
+            const errorSpan = document.getElementById('validationError');
+            errorSpan.textContent = "";
+
+            const rawActs = parseInput(document.getElementById('actualsInput').value);
+            const rawProbs = parseInput(document.getElementById('probsInput').value);
+
+            const err = validateInputs(rawActs, rawProbs);
+            if (err) {
+                errorSpan.textContent = err;
+                return;
+            }
+
+            actuals = rawActs;
+            probabilities = rawProbs;
+
+            calculateROCPoints();
+            calculateMetricsAndRender();
+        }
+
+        function calculateROCPoints() {
+            const paired = actuals.map((act, i) => ({ act, prob: probabilities[i] }));
+            paired.sort((a, b) => b.prob - a.prob);
+
+            const totalPos = actuals.filter(x => x === 1).length;
+            const totalNeg = actuals.filter(x => x === 0).length;
+
+            if (totalPos === 0 || totalNeg === 0) {
+                rocCurveData = [{ x: 0, y: 0 }];
+                aurocVal = 0.0;
+                return;
+            }
+
+            const points = [{ x: 0, y: 0, thresh: 1.0 }];
+            let tp = 0;
+            let fp = 0;
+
+            for (let i = 0; i < paired.length; i++) {
+                if (paired[i].act === 1) {
+                    tp++;
+                } else {
+                    fp++;
+                }
+                points.push({
+                    x: fp / totalNeg,
+                    y: tp / totalPos,
+                    thresh: paired[i].prob
+                });
+            }
+            points.push({ x: 1, y: 1, thresh: 0.0 });
+            rocCurveData = points;
+
+            // Integration for Area Under Curve (AUROC)
+            let area = 0;
+            for (let i = 1; i < points.length; i++) {
+                const width = points[i].x - points[i - 1].x;
+                const height = (points[i].y + points[i - 1].y) / 2;
+                area += width * height;
+            }
+            aurocVal = area;
+        }
+
+        function onThresholdChange(val) {
+            currentThreshold = parseFloat(val);
+            document.getElementById('thresholdVal').textContent = currentThreshold.toFixed(2);
+            
+            document.querySelectorAll('.currentThresholdLabel').forEach(el => {
+                el.textContent = currentThreshold.toFixed(2);
+            });
+
+            calculateMetricsAndRender();
+        }
+
+        function calculateMetricsAndRender() {
+            let tp = 0, fp = 0, tn = 0, fn = 0;
+            const tableRowsData = [];
+
+            for (let i = 0; i < actuals.length; i++) {
+                const actual = actuals[i];
+                const prob = probabilities[i];
+                const pred = prob >= currentThreshold ? 1 : 0;
+                let outcome = "";
+
+                if (actual === 1 && pred === 1) { tp++; outcome = "TP"; }
+                else if (actual === 0 && pred === 1) { fp++; outcome = "FP"; }
+                else if (actual === 0 && pred === 0) { tn++; outcome = "TN"; }
+                else if (actual === 1 && pred === 0) { fn++; outcome = "FN"; }
+
+                tableRowsData.push({ id: i + 1, actual, prob, pred, outcome });
+            }
+
+            const tpr = (tp + fn) > 0 ? (tp / (tp + fn)) : 0;
+            const tnr = (tn + fp) > 0 ? (tn / (tn + fp)) : 0;
+            const fpr = (tn + fp) > 0 ? (fp / (tn + fp)) : 0;
+            const precision = (tp + fp) > 0 ? (tp / (tp + fp)) : 0;
+            const npv = (tn + fn) > 0 ? (tn / (tn + fn)) : 0;
+            const f1 = (precision + tpr) > 0 ? (2 * (precision * tpr) / (precision + tpr)) : 0;
+
+            // Render numerical values
+            document.getElementById('metricF1').textContent = f1.toFixed(3);
+            document.getElementById('metricAUROC').textContent = aurocVal.toFixed(3);
+            document.getElementById('metricTPR').textContent = tpr.toFixed(3);
+            document.getElementById('metricTNR').textContent = tnr.toFixed(3);
+            document.getElementById('metricPrecision').textContent = precision.toFixed(3);
+            document.getElementById('metricNPV').textContent = npv.toFixed(3);
+
+            // Matrix Text Content Updates
+            document.getElementById('valTP').textContent = tp;
+            document.getElementById('valFP').textContent = fp;
+            document.getElementById('valTN').textContent = tn;
+            document.getElementById('valFN').textContent = fn;
+
+            // Apply calligraphic ink shades
+            styleConfusionBox('boxTP', tp, tp + fn + fp + fn);
+            styleConfusionBox('boxFP', fp, tp + fn + fp + fn);
+            styleConfusionBox('boxTN', tn, tp + fn + fp + fn);
+            styleConfusionBox('boxFN', fn, tp + fn + fp + fn);
+
+            renderTable(tableRowsData);
+            renderChart(fpr, tpr);
+        }
+
+        function styleConfusionBox(elementId, count, total) {
+            const el = document.getElementById(elementId);
+            const ratio = total > 0 ? count / total : 0;
+            
+            // Base Class reset
+            el.className = "p-6 rounded border transition-all duration-200 flex flex-col justify-center text-center font-serif ";
+
+            if (elementId === 'boxTP' || elementId === 'boxTN') {
+                // Positives are stylized with soft parchment sage-ink shades
+                if (ratio > 0.6) el.className += "bg-sage-200 border-sage-600 text-sage-800 font-bold";
+                else if (ratio > 0.3) el.className += "bg-sage-100 border-stone-300 text-sage-800";
+                else if (ratio > 0.05) el.className += "bg-parchment-50 border-stone-200 text-stone-600";
+                else el.className += "bg-parchment-100 border-stone-200 text-stone-300";
+            } else {
+                // Negatives/Errors are styled with soft dusty terracotta shades
+                if (ratio > 0.4) el.className += "bg-terracotta-200 border-terracotta-600 text-terracotta-800 font-bold";
+                else if (ratio > 0.2) el.className += "bg-terracotta-100 border-stone-300 text-terracotta-800";
+                else if (ratio > 0.05) el.className += "bg-parchment-50 border-stone-200 text-stone-600";
+                else el.className += "bg-parchment-100 border-stone-200 text-stone-300";
+            }
+        }
+
+        function renderTable(dataList) {
+            const tbody = document.getElementById('instancesTableBody');
+            document.getElementById('tableCount').textContent = dataList.length;
+            tbody.innerHTML = "";
+
+            dataList.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-parchment-200 transition-colors duration-150";
+
+                let outcomeBadge = "";
+                if (row.outcome === "TP") outcomeBadge = `<span class="px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-sm font-sans font-semibold bg-sage-200 text-sage-800 border border-sage-600">True Positive</span>`;
+                else if (row.outcome === "TN") outcomeBadge = `<span class="px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-sm font-sans font-semibold bg-sage-200 text-sage-800 border border-sage-600">True Negative</span>`;
+                else if (row.outcome === "FP") outcomeBadge = `<span class="px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-sm font-sans font-semibold bg-terracotta-200 text-terracotta-800 border border-terracotta-600">False Positive</span>`;
+                else if (row.outcome === "FN") outcomeBadge = `<span class="px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-sm font-sans font-semibold bg-terracotta-200 text-terracotta-800 border border-terracotta-600">False Negative</span>`;
+
+                tr.innerHTML = `
+                    <td class="px-8 py-3.5 text-stone-400 font-mono text-xs">#${String(row.id).padStart(3, '0')}</td>
+                    <td class="px-8 py-3.5 font-semibold text-ink-900">${row.actual}</td>
+                    <td class="px-8 py-3.5">
+                        <div class="flex items-center justify-center gap-3">
+                            <span class="w-8 font-mono text-xs text-right">${row.prob.toFixed(2)}</span>
+                            <div class="w-16 bg-stone-200 h-[3px] rounded-full overflow-hidden hidden sm:block">
+                                <div class="bg-ink-900 h-full" style="width: ${row.prob * 100}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-8 py-3.5">
+                        <span class="font-bold ${row.pred === 1 ? 'text-ink-900' : 'text-stone-300'}">${row.pred}</span>
+                    </td>
+                    <td class="px-8 py-3.5">${outcomeBadge}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderChart(currentFPR, currentTPR) {
+            const ctx = document.getElementById('rocChart').getContext('2d');
+
+            if (chartInstance) {
+                chartInstance.data.datasets[0].data = rocCurveData;
+                chartInstance.data.datasets[2].data = [{ x: currentFPR, y: currentTPR }];
+                chartInstance.update('none'); 
+                return;
+            }
+
+            const data = {
+                datasets: [
+                    {
+                        label: 'ROC Curve Profile',
+                        data: rocCurveData,
+                        borderColor: '#2c2a29', // Ink
+                        borderWidth: 2,
+                        showLine: true,
+                        fill: false,
+                        tension: 0.1,
+                        pointRadius: 0,
+                        order: 2
+                    },
+                    {
+                        label: 'Indifference Line',
+                        data: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+                        borderColor: '#a8a29e', // Soft stone
+                        borderWidth: 1,
+                        borderDash: [4, 4],
+                        showLine: true,
+                        fill: false,
+                        pointRadius: 0,
+                        order: 3
+                    },
+                    {
+                        label: 'Active Boundary Target',
+                        data: [{ x: currentFPR, y: currentTPR }],
+                        backgroundColor: '#69382e', // Terracotta-800
+                        borderColor: '#fdfcf7', // Parchment-50
+                        borderWidth: 1.5,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        showLine: false,
+                        order: 1
+                    }
+                ]
+            };
+
+            chartInstance = new Chart(ctx, {
+                type: 'scatter',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                font: { family: '"Plus Jakarta Sans"', size: 10 },
+                                boxWidth: 10
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            min: 0,
+                            max: 1,
+                            grid: { color: '#ebe7d5' },
+                            title: {
+                                display: true,
+                                text: 'False Positive Rate (FPR)',
+                                font: { family: '"Cormorant Garamond"', size: 13, style: 'italic' }
+                            },
+                            ticks: {
+                                font: { family: '"Fira Code"', size: 9 },
+                                color: '#78716c'
+                            }
+                        },
+                        y: {
+                            min: 0,
+                            max: 1,
+                            grid: { color: '#ebe7d5' },
+                            title: {
+                                display: true,
+                                text: 'True Positive Rate (TPR)',
+                                font: { family: '"Cormorant Garamond"', size: 13, style: 'italic' }
+                            },
+                            ticks: {
+                                font: { family: '"Fira Code"', size: 9 },
+                                color: '#78716c'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
